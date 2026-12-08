@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f2">
+  <title>日用工具箱</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" href="#notice"><span class="mark" aria-hidden="true">◒</span>日用工具箱</a>
+      <nav aria-label="工具">
+        <a href="#notice" data-tab="notice"><span aria-hidden="true">▤</span>通知转提醒</a>
+        <a href="#due" data-tab="due"><span aria-hidden="true">◷</span>售后与续费</a>
+        <a href="#library" data-tab="library"><span aria-hidden="true">▧</span>截图与文件</a>
+      </nav>
+      <div class="local-note"><span></span>数据保存在本机浏览器</div>
+    </aside>
+    <main id="main">
+      <noscript><p class="notice error">请在浏览器中启用 JavaScript，然后重新打开工具。</p></noscript>
+      <p class="notice error" id="start-warning">请通过 <code>start.cmd</code> 启动工具，或使用 <code>python serve.py</code> 并打开终端显示的地址。</p>
+      <section id="notice" data-view>
+        <header class="page-head"><h1>通知转提醒</h1><p>把群通知里的截止时间、集合地点和要带的东西拆成日历事项。</p></header>
+        <div class="columns">
+          <article class="card">
+            <div class="card-head"><h2>原始通知</h2><button id="notice-example" class="quiet" type="button">填入示例</button></div>
+            <form id="notice-form" class="stack">
+              <label class="sr-only" for="notice-text">通知文字</label>
+              <textarea id="notice-text" rows="8" required maxlength="12000" placeholder="例如：周五 17:00 前交回执，周六上午九点在东门集合，带身份证。"></textarea>
+              <div class="row split"><label class="file-button">从截图识别<input id="notice-image" type="file" accept="image/*"></label><span id="notice-ocr" class="hint" role="status"></span></div>
+              <label>通知发出日期<input id="notice-base" type="date" required><span class="hint">用于换算「明天」和「周六」等相对日期。</span></label>
+              <div class="row"><button type="submit" class="primary">拆分事项</button><button type="button" class="secondary" id="notice-manual">手动添加</button></div>
+            </form>
+          </article>
+          <article class="card">
+            <div class="card-head"><h2>待确认的事项</h2><span id="notice-count" class="badge">0 项</span></div>
+            <p class="hint" id="notice-hint" hidden>核对识别出的日期和时间后，再导出日历。时间不明确的项目可手动补齐。</p>
+            <div id="notice-results" class="records"></div>
+            <div id="notice-empty" class="empty"><span aria-hidden="true">▤</span><p>拆分通知后，事项会显示在这里。</p></div>
+            <div class="row split" id="notice-export-row" hidden><button type="button" class="primary" id="notice-export">导出日历 .ics</button><span class="hint" id="notice-export-error" role="status"></span></div>
+          </article>
+        </div>
+      </section>
+      <section id="due" data-view hidden>
+        <header class="page-head"><h1>售后与续费</h1><p>记住退货截止、退款跟进和会员的下一次扣费。</p></header>
+        <div class="columns columns-narrow">
+          <article class="card">
+            <div class="card-head"><h2 id="due-form-title">添加一条记录</h2><button id="due-example" class="quiet" type="button">填入示例</button></div>
+            <form id="due-form" class="stack">
+              <label>名称<input name="title" required maxlength="100" placeholder="例如：运动鞋退货"></label>
+              <div class="form-grid"><label>类型<select name="kind"><option value="return">退货截止</option><option value="refund">退款跟进</option><option value="trial">试用到期</option><option value="renewal">会员续费</option><option value="other">其他</option></select></label><label>金额（元，可选）<input name="amount" type="number" min="0" step="0.01" max="100000000" placeholder="0.00"></label></div>
+              <div class="form-grid"><label>日期<input name="date" type="date" required></label><label>时间<input name="time" type="time" required value="09:00"></label></div>
+              <div class="form-grid"><label>重复<select name="repeat"><option value="none">仅这一次</option><option value="monthly">每月</option><option value="yearly">每年</option></select></label><label>提醒<select name="lead"><option value="0">到时</option><option value="60">提前 1 小时</option><option value="1440" selected>提前 1 天</option><option value="4320">提前 3 天</option></select></label></div>
+              <label>备注（可选）<textarea name="notes" rows="2" maxlength="1000" placeholder="例如：商家、订单尾号或退款跟进方式"></textarea></label>
+              <div class="row"><button class="primary" type="submit">保存记录</button><button id="due-cancel" class="secondary" type="button" hidden>取消编辑</button></div>
+            </form>
+          </article>
+          <article class="card">
+            <div class="card-head"><h2>我的记录</h2><label class="sr-only" for="due-filter">筛选状态</label><select id="due-filter" class="compact"><option value="pending">待处理</option><option value="all">全部记录</option><option value="done">已完成</option></select></div>
+            <div id="due-summary" class="hint"></div>
+            <div id="due-list" class="records"></div>
+            <div id="due-empty" class="empty"><span aria-hidden="true">◷</span><p>这里还没有记录。</p></div>
+            <div class="stack" id="due-export-row" hidden><button type="button" class="secondary" id="due-export">导出待处理提醒 .ics</button><span class="hint">导入系统日历后，由日历 App 按设置通知。</span></div>
+          </article>
+        </div>
+      </section>
+      <section id="library" data-view hidden>
+        <header class="page-head"><h1>截图与文件</h1><p>存下截图、原文件或链接。下次只记得几个字，也能搜回来。</p></header>
+        <div class="columns columns-narrow">
+          <article class="card">
+            <div class="card-head"><h2 id="archive-form-title">保存一份资料</h2><button id="archive-example" class="quiet" type="button">填入示例</button></div>
+            <form id="archive-form" class="stack">
+              <label>标题<input name="title" maxlength="160" placeholder="例如：厨房装修报价"></label>
+              <label>网页链接（可选）<input name="link" type="url" maxlength="2048" placeholder="https://"></label>
+              <div class="row split"><label class="file-button">选择截图或文件<input name="file" id="archive-file" type="file"></label><span class="hint" id="archive-file-name">单个文件最多 50 MB</span></div>
+              <div id="archive-existing" class="row split" hidden><span class="hint" id="archive-existing-name"></span><button class="quiet" id="archive-detach" type="button">移除附件</button></div>
+              <button id="archive-ocr" type="button" class="secondary" hidden>识别截图文字</button>
+              <span id="archive-ocr-status" class="hint" role="status" hidden></span>
+              <label>文字或备注<textarea name="notes" maxlength="24000" rows="5" placeholder="可以写关键词、粘贴文字，或让截图识别自动填入。"></textarea></label>
+              <div class="row"><button type="submit" class="primary">保存资料</button><button id="archive-cancel" type="button" class="secondary" hidden>取消编辑</button></div>
+            </form>
+          </article>
+          <article class="card">
+            <div class="card-head"><h2>查找资料</h2><span id="archive-count" class="badge">0 份</span></div>
+            <div class="stack archive-search"><label class="sr-only" for="archive-search">搜索关键词</label><input id="archive-search" type="search" placeholder="搜标题、截图文字、文件名或链接"><label class="sr-only" for="archive-filter">资料类型</label><select class="compact" id="archive-filter"><option value="all">全部类型</option><option value="image">截图</option><option value="file">文件</option><option value="link">链接</option><option value="note">笔记</option></select></div>
+            <div id="archive-list" class="records"></div>
+            <div id="archive-empty" class="empty"><span aria-hidden="true">▧</span><p>保存资料后，就可以在这里搜索。</p></div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="activity" class="toast" role="status" hidden></div>
+</body>
+</html>
